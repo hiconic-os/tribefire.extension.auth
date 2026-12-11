@@ -1,7 +1,7 @@
 package tribefire.extension.auth.rbac.wire.space;
 
 import com.braintribe.gm._SecurityReasonModel_;
-import com.braintribe.model.service.api.AuthorizedRequest;
+import com.braintribe.model.service.api.AuthorizableRequest;
 import com.braintribe.wire.api.annotation.Import;
 import com.braintribe.wire.api.annotation.Managed;
 
@@ -29,8 +29,8 @@ public class RbacRxModuleSpace implements RxModuleContract {
 	public void configureModels(ModelConfigurations configurations) {
 		ModelConfiguration configuration = configurations.extendedModel(RbacModelSymbols.configuredRbacApiModel, _RbacApiModel_.reflection);
 		configuration.addModel(_SecurityReasonModel_.reflection);
-		configuration.bindInterceptor("service-auth").forType(AuthorizedRequest.T).bind(this::serviceAuthorizationPreProcessor);
-		configuration.bindInterceptor("role-induction").forType(AuthorizedRequest.T).bind(this::roleInductionInterceptor);
+		configuration.bindInterceptor("service-auth").forType(AuthorizableRequest.T).bind(this::serviceAuthorizationPreProcessor);
+		configuration.bindInterceptor("role-induction").forType(AuthorizableRequest.T).bind(this::roleInductionInterceptor);
 		configuration.bindRequest(ServiceAuthorizationReflectionRequest.T, this::serviceAuthorizationReflectionProcessor);
 	}
 

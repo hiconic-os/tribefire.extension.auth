@@ -25,6 +25,7 @@ import com.braintribe.model.meta.GmMetaModel;
 
 import com.braintribe.gm.model.reason.Maybe;
 import com.braintribe.gm.model.security.reason.Forbidden;
+import com.braintribe.gm.model.security.reason.MissingSession;
 import com.braintribe.model.processing.service.api.SessionIdAspect;
 import com.braintribe.model.securityservice.Logout;
 import com.braintribe.model.securityservice.OpenUserSessionResponse;
@@ -45,6 +46,9 @@ import tribefire.extension.auth.test.model.ProcessWithRole2;
 import tribefire.extension.auth.test.model.ProcessWithRoleOverride;
 import tribefire.extension.auth.test.model.ProcessWithInducedRole;
 import tribefire.extension.auth.test.model.ProcessWithoutRole;
+import tribefire.extension.auth.test.model.ProcessOptionalAll;
+import tribefire.extension.auth.test.model.ProcessOptionalPublic;
+import tribefire.extension.auth.test.model.ProcessOptionalRole1;
 
 public class RbacTest extends AbstractRxTest {
 
@@ -95,6 +99,22 @@ public class RbacTest extends AbstractRxTest {
 		Maybe<Neutral> reasoned = runAuthenticated("guest", () -> request.eval(evaluator).getReasoned());
 		
 		Assertions.assertThat(reasoned.isSatisfied()).isTrue();
+	}
+
+	@Test
+	public void optionalRequestsSupportPublicAuthenticatedAndSpecificRoleAccess() {
+		Assertions.assertThat(ProcessOptionalPublic.T.create().eval(evaluator).getReasoned().isSatisfied()).isTrue();
+		Assertions.assertThat(ProcessOptionalAll.T.create().eval(evaluator).getReasoned().isUnsatisfiedBy(MissingSession.T)).isTrue();
+		Assertions.assertThat(ProcessOptionalRole1.T.create().eval(evaluator).getReasoned().isUnsatisfiedBy(MissingSession.T)).isTrue();
+		Assertions.assertThat(runAuthenticated("guest", () -> ProcessOptionalAll.T.create().eval(evaluator).getReasoned()).isSatisfied()).isTrue();
+		Assertions.assertThat(runAuthenticated("guest", () -> ProcessOptionalRole1.T.create().eval(evaluator).getReasoned())
+				.isUnsatisfiedBy(Forbidden.T)).isTrue();
+		Assertions.assertThat(runAuthenticated("user1", () -> ProcessOptionalRole1.T.create().eval(evaluator).getReasoned()).isSatisfied()).isTrue();
+	}
+
+	@Test
+	public void authorizedRequestWithoutRoleStillRequiresSession() {
+		Assertions.assertThat(ProcessWithoutRole.T.create().eval(evaluator).getReasoned().isUnsatisfiedBy(MissingSession.T)).isTrue();
 	}
 	
 	@Test

@@ -25,7 +25,7 @@ import com.braintribe.model.processing.service.api.ReasonedServiceAroundProcesso
 import com.braintribe.model.processing.service.api.ServiceRequestContext;
 import com.braintribe.model.processing.service.api.ServiceRequestContextBuilder;
 import com.braintribe.model.processing.service.common.context.UserSessionAspect;
-import com.braintribe.model.service.api.AuthorizedRequest;
+import com.braintribe.model.service.api.AuthorizableRequest;
 import com.braintribe.model.usersession.UserSession;
 import com.braintribe.utils.collection.impl.AttributeContexts;
 
@@ -36,7 +36,7 @@ import com.braintribe.utils.collection.impl.AttributeContexts;
  * Consequently induced roles cannot authorize the request that declares them; they are visible only to nested work.
  * The persisted session is never modified.</p>
  */
-public class RoleInductionInterceptor implements ReasonedServiceAroundProcessor<AuthorizedRequest, Object> {
+public class RoleInductionInterceptor implements ReasonedServiceAroundProcessor<AuthorizableRequest, Object> {
 
 	private ServiceAuthorizationContext authorizationContext;
 
@@ -46,10 +46,10 @@ public class RoleInductionInterceptor implements ReasonedServiceAroundProcessor<
 	}
 
 	@Override
-	public Maybe<? extends Object> processReasoned(ServiceRequestContext context, AuthorizedRequest request, ProceedContext proceedContext) {
+	public Maybe<? extends Object> processReasoned(ServiceRequestContext context, AuthorizableRequest request, ProceedContext proceedContext) {
 		ServiceDomainAuthorizationResolver resolver = authorizationContext.getDomainResolver(context.getDomainId());
 		Set<String> inducedRoles = resolver.resolveInducedRoles(request.entityType());
-		if (inducedRoles.isEmpty())
+		if (inducedRoles.isEmpty() || context.findOrNull(UserSessionAspect.class) == null)
 			return proceedContext.proceedReasoned(request);
 
 		UserSession originalSession = context.getAttribute(UserSessionAspect.class);

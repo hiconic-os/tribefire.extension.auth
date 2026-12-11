@@ -10,7 +10,7 @@ import com.braintribe.model.meta.GmEntityType;
 import com.braintribe.model.processing.meta.cmd.CmdResolver;
 import com.braintribe.model.processing.meta.cmd.builders.EntityMdResolver;
 import com.braintribe.model.processing.meta.oracle.EntityTypeOracle;
-import com.braintribe.model.service.api.AuthorizedRequest;
+import com.braintribe.model.service.api.AuthorizableRequest;
 import com.braintribe.model.service.api.CompositeRequest;
 import com.braintribe.model.service.api.ExecuteAuthorized;
 import com.braintribe.model.service.api.ExecuteInDomain;
@@ -50,8 +50,8 @@ public class ServiceDomainAuthorizationResolver extends ServiceRequestAuthorizat
 		
 		for (var requestTypeOracle : getRequestTypes()) {
 			EntityType<? extends ServiceRequest> requestType = requestTypeOracle.asType();
-			if (AuthorizedRequest.T.isAssignableFrom(requestType)) {
-				EntityType<? extends AuthorizedRequest> authType = (EntityType<? extends AuthorizedRequest>)requestType;
+			if (AuthorizableRequest.T.isAssignableFrom(requestType)) {
+				EntityType<? extends AuthorizableRequest> authType = (EntityType<? extends AuthorizableRequest>)requestType;
 				authorizations.add(resolve(authType));
 			}
 			else {
@@ -63,12 +63,12 @@ public class ServiceDomainAuthorizationResolver extends ServiceRequestAuthorizat
 		return authorizations;
 	}
 	
-	public ServiceAuthorization resolve(EntityType<? extends AuthorizedRequest> requestType) {
+	public ServiceAuthorization resolve(EntityType<? extends AuthorizableRequest> requestType) {
 		EntityMdResolver entityMdResolver = mdResolver.getMetaData().entityType(requestType);
 		return resolve(entityMdResolver);
 	}
 
-	public Set<String> resolveInducedRoles(EntityType<? extends AuthorizedRequest> requestType) {
+	public Set<String> resolveInducedRoles(EntityType<? extends AuthorizableRequest> requestType) {
 		return resolveInducedRoles(mdResolver.getMetaData().entityType(requestType));
 	}
 

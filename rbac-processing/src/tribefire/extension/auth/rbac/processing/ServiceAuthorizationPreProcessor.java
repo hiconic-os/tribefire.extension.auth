@@ -8,15 +8,16 @@ import com.braintribe.cfg.Required;
 import com.braintribe.gm.model.reason.Maybe;
 import com.braintribe.gm.model.reason.Reasons;
 import com.braintribe.gm.model.security.reason.Forbidden;
+import com.braintribe.gm.model.security.reason.MissingSession;
 import com.braintribe.logging.Logger;
 import com.braintribe.model.processing.meta.cmd.CmdResolver;
 import com.braintribe.model.processing.service.api.ReasonedServicePreProcessor;
 import com.braintribe.model.processing.service.api.ServiceRequestContext;
 import com.braintribe.model.processing.service.common.context.UserSessionAspect;
-import com.braintribe.model.service.api.AuthorizedRequest;
+import com.braintribe.model.service.api.AuthorizableRequest;
 import com.braintribe.model.usersession.UserSession;
 
-public class ServiceAuthorizationPreProcessor implements ReasonedServicePreProcessor<AuthorizedRequest> {
+public class ServiceAuthorizationPreProcessor implements ReasonedServicePreProcessor<AuthorizableRequest> {
 	private static final Logger logger = Logger.getLogger(ServiceAuthorizationPreProcessor.class);
 	private ServiceAuthorizationContext authorizationContext;
 	private Function<String, CmdResolver> mdResolverLookup;
@@ -27,12 +28,12 @@ public class ServiceAuthorizationPreProcessor implements ReasonedServicePreProce
 		this.authorizationContext = authorizationContext;
 	}
 	@Override
-	public Maybe<? extends AuthorizedRequest> processReasoned(ServiceRequestContext requestContext, AuthorizedRequest request) {
+	public Maybe<? extends AuthorizableRequest> processReasoned(ServiceRequestContext requestContext, AuthorizableRequest request) {
 		StatefulServiceAuthorization serviceAuthorization = new StatefulServiceAuthorization(requestContext, request);
 		return serviceAuthorization.process();
 	}
 	
-	private record RequestPriviledging(String domainId, AuthorizedRequest request, Set<String> allowRoles, Set<String> denyRoles) {
+	private record RequestPriviledging(String domainId, AuthorizableRequest request, Set<String> allowRoles, Set<String> denyRoles) {
 		public boolean isPriviledged() {
 			return !allowRoles.isEmpty() || !denyRoles.isEmpty();
 		}
@@ -48,17 +49,17 @@ public class ServiceAuthorizationPreProcessor implements ReasonedServicePreProce
 	
 	private class StatefulServiceAuthorization {
 		private final ServiceRequestContext context;
-		private final AuthorizedRequest request;
+		private final AuthorizableRequest request;
 		private UserSession userSession;
 		
-		public StatefulServiceAuthorization(ServiceRequestContext context, AuthorizedRequest request) {
+		public StatefulServiceAuthorization(ServiceRequestContext context, AuthorizableRequest request) {
 			this.context = context;
 			this.request = request;
 		}
 		
 		public UserSession getUserSession() {
 			if (userSession == null) {
-				userSession = context.getAttribute(UserSessionAspect.class);
+				userSession = context.findOrNull(UserSessionAspect.class);
 			}
 
 			return userSession;
@@ -72,10 +73,15 @@ public class ServiceAuthorizationPreProcessor implements ReasonedServicePreProce
 			return getUserSession().getUser().getId();
 		}
 		
-		public Maybe<? extends AuthorizedRequest> process() {
+		public Maybe<? extends AuthorizableRequest> process() {
 			String domainId = context.getDomainId();
 			ServiceDomainAuthorizationResolver resolver = authorizationContext.getDomainResolver(domainId);
 			ServiceAuthorization authorization =  resolver.resolve(request.entityType());
+			if (getUserSession() == null) {
+				if (authorization.isPublic() && !request.requiresAuthentication())
+					return Maybe.complete(request);
+				return Reasons.build(MissingSession.T).text("A session is required to execute this request.").toMaybe();
+			}
 			Set<String> effectiveRoles = getEffectiveRoles();
 			
 			ServiceAccess determineAccess = authorization.determineAccess(effectiveRoles);

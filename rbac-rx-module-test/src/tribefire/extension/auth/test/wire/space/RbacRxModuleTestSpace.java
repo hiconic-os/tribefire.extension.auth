@@ -16,6 +16,7 @@ import tribefire.extension.auth.rbac.rx.api.RbacModelSymbols;
 import tribefire.extension.auth.test.model.TestRequest;
 import tribefire.extension.auth.test.model.ProcessWithInducedRole;
 import tribefire.extension.auth.test.model.ProcessWithRole2;
+import tribefire.extension.auth.test.model.OptionalTestRequest;
 
 /**
  * This module's javadoc is yet to be written.
@@ -39,5 +40,6 @@ public class RbacRxModuleTestSpace implements RxModuleContract {
 			}
 			return Neutral.NEUTRAL;
 		});
+		configuration.bindRequest(OptionalTestRequest.T, () -> (context, request) -> Neutral.NEUTRAL);
 	}
 }
